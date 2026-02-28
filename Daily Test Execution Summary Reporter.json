@@ -1,0 +1,265 @@
+{
+  "name": "Daily Test Execution Summary Reporter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "9935ad67-710d-4062-a856-6be4e0bbe84d",
+      "name": "Daily Schedule (10 AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        400
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7623013a-8be2-4eeb-9c98-147a6b4afd27",
+      "name": "Manual Test Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        256,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        }
+      },
+      "id": "71a79c4a-d909-4a94-a29e-7403bd148efc",
+      "name": "Read Test Results",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        496
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QsoPute5OAmknu0k",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "6cd13cf9-4ca4-432b-bd29-695640d8529e",
+      "name": "Combine All Test Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        704,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json, null, 2) }}",
+        "options": {
+          "systemMessage": "You are a QA Lead responsible for generating daily test execution summaries for stakeholders. Analyze the test results data and create a comprehensive, human-readable report. Highlight critical failures, calculate the overall pass rate, identify risky modules that need attention, and recommend specific actions for the team."
+        }
+      },
+      "id": "44c9e043-53bd-4717-9490-5e01dc74dafb",
+      "name": "Generate Test Summary",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        928,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "56e5720b-0d6a-4cd2-82b6-42edfc4f69e8",
+      "name": "OpenAI GPT Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1000,
+        720
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "49NQ58ebBGdzWmyz",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "<__PLACEHOLDER_VALUE__stakeholder_email__>",
+        "subject": "=Daily Test Execution Summary - {{ new Date().toLocaleDateString() }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "04a6395d-c1d0-4f8c-a87c-ae38cf1ee944",
+      "name": "Send Email Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        304
+      ],
+      "webhookId": "d49dec69-acba-4bac-b847-e483bfcad22b"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "<__PLACEHOLDER_VALUE__slack_channel__>"
+        },
+        "text": "=*Daily Test Execution Summary - {{ new Date().toLocaleDateString() }}*\n\n{{ $json.output }}",
+        "otherOptions": {}
+      },
+      "id": "3219a340-5216-49ee-b1af-a60d63e43ba9",
+      "name": "Send Slack Report",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        496
+      ],
+      "webhookId": "f3ad56eb-cd56-44a4-ba9f-3b430c5a6ca6"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "id": "56205b97-33e1-45fd-84fc-ea1c3eaa0511",
+      "name": "Return Summary for Testing",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1280,
+        688
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Combine All Test Results": {
+      "main": [
+        [
+          {
+            "node": "Generate Test Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule (10 AM)": {
+      "main": [
+        [
+          {
+            "node": "Read Test Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Test Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Test Results": {
+      "main": [
+        [
+          {
+            "node": "Combine All Test Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Test Summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Test Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Email Report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Slack Report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Return Summary for Testing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6f0ef19d-524a-46a9-839b-1ee2093aef1d",
+  "meta": {
+    "instanceId": "711ac8a60f9e903f21e023563826b6f9c949b4f4c61e12acbdbb9613d52c9d49"
+  },
+  "id": "P7lQsIjLL2Pm2iPY",
+  "tags": []
+}
